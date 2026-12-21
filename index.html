@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi" data-build="20261221-181717">
+<html lang="vi" data-build="20261221-182157">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -605,7 +605,10 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
   <section class="block">
     <div class="block-head">
       <h2>Vườn của tôi</h2>
-      <button class="btn btn-accent" type="button" data-act="toggle-add">Thêm cây</button>
+      <div class="row-end">
+        <button class="btn btn-sm" type="button" data-act="water-all">Tưới cả vườn</button>
+        <button class="btn btn-accent" type="button" data-act="toggle-add">Thêm cây</button>
+      </div>
     </div>
     <div class="tabs" id="tabs" role="tablist" aria-label="Lọc theo loại cây" hidden></div>
     <div class="timrow">
@@ -2503,6 +2506,38 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
     if (!keep) flashTimer = setTimeout(function () { el.hidden = true; }, ms || 5000);
   }
 
+  /* ---------- tưới cả vườn ---------- */
+  var tuoiHetTimer = null;
+  var hoanTacTuoi = null;
+
+  function resetTuoiHet() {
+    clearTimeout(tuoiHetTimer);
+    var b = document.querySelector('[data-act="water-all"]');
+    if (b) {
+      b.removeAttribute('data-sure');
+      b.classList.remove('btn-danger');
+      b.textContent = 'Tưới cả vườn';
+    }
+  }
+
+  function flashHoanTac(msg) {
+    var el = $('#status');
+    clearTimeout(flashTimer);
+    el.textContent = msg + ' ';
+    el.hidden = false;
+    var b = document.createElement('button');
+    b.className = 'btn btn-sm';
+    b.type = 'button';
+    b.setAttribute('data-act', 'undo-water-all');
+    b.textContent = 'Hoàn tác';
+    el.appendChild(b);
+    flashTimer = setTimeout(function () {
+      el.hidden = true;
+      el.textContent = '';
+      hoanTacTuoi = null;
+    }, 15000);
+  }
+
   /* ---------- storage ---------- */
   function sortLogs() {
     logs.sort(function (a, b) {
@@ -3347,6 +3382,37 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
     }
     if (act === 'done-name') { doneName(id); return; }
     if (act === 'water') { p = byId(id); if (p) { p.lastWater = today(); commit(); } return; }
+    if (act === 'water-all') {
+      var caySong = plants.filter(function (x) { return !x.dead; });
+      if (!caySong.length) { flash('Vườn chưa có cây nào để tưới.'); return; }
+      var nutTH = ev.target.closest('[data-act="water-all"]');
+      if (nutTH && nutTH.getAttribute('data-sure') !== '1') {
+        nutTH.setAttribute('data-sure', '1');
+        nutTH.classList.add('btn-danger');
+        nutTH.textContent = 'Chắc chưa? Tưới hết ' + caySong.length + ' cây';
+        clearTimeout(tuoiHetTimer);
+        tuoiHetTimer = setTimeout(resetTuoiHet, 6000);
+        return;
+      }
+      resetTuoiHet();
+      var ngayNay = today();
+      hoanTacTuoi = caySong.map(function (x) { return [x.id, x.lastWater]; });
+      caySong.forEach(function (x) { x.lastWater = ngayNay; });
+      commit();
+      flashHoanTac('Đã ghi là tưới hết ' + caySong.length + ' cây hôm nay.');
+      return;
+    }
+    if (act === 'undo-water-all') {
+      if (!hoanTacTuoi) { flash('Quá hạn hoàn tác rồi.'); return; }
+      hoanTacTuoi.forEach(function (r) {
+        var x = byId(r[0]);
+        if (x) x.lastWater = r[1];
+      });
+      hoanTacTuoi = null;
+      commit();
+      flash('Đã trả lại ngày tưới cũ.');
+      return;
+    }
     if (act === 'ask-del') { confirmDel = id; renderGrid(); return; }
     if (act === 'cancel-del') { confirmDel = null; renderGrid(); return; }
     if (act === 'do-del') {
