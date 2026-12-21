@@ -2896,7 +2896,10 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
     var h = '<article class="card' + (isOpen ? ' open' : '') + (gone ? ' gone' : '') +
             '" data-the="' + p.id + '">';
     var editing = editName === p.id;
-    h += '<div class="card-top"><div style="min-width:0;flex:1">' +
+    h += '<div class="card-top">' +
+         '<button class="namebtn keonut" type="button" data-keo="' + p.id + '"' +
+           ' aria-label="Giữ rồi kéo để đổi chỗ cây" title="Giữ rồi kéo để đổi chỗ cây">&#9776;</button>' +
+         '<div style="min-width:0;flex:1">' +
          (editing
            ? '<input class="name-edit" id="n-' + p.id + '" data-act="set-name" data-id="' + p.id + '" value="' + esc(p.name) + '">'
            : '<h3>' + esc(p.name) + '</h3>') +
@@ -2907,8 +2910,6 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
              ' aria-label="' + (editing ? 'Xong, thôi sửa tên' : 'Sửa tên cây') + '"' +
              ' title="' + (editing ? 'Xong' : 'Sửa tên') + '">' + (editing ? '✓' : '✎') + '</button>'
            : '') +
-         '<button class="namebtn keonut" type="button" data-keo="' + p.id + '"' +
-           ' aria-label="Giữ rồi kéo để đổi chỗ cây" title="Giữ rồi kéo để đổi chỗ cây">&#9776;</button>' +
          '<button class="namebtn morabtn" type="button" data-act="open" data-id="' + p.id + '"' +
            ' aria-expanded="' + (isOpen ? 'true' : 'false') + '"' +
            ' aria-label="' + (isOpen ? 'Thu lại' : 'Mở ra để xem và ghi chú') + '"' +
