@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi" data-build="20261221-182157">
+<html lang="vi" data-build="20261222-083023">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -349,6 +349,8 @@ h2 {
 .btn-accent:hover { filter: brightness(1.08); background: var(--accent); }
 .btn-danger { color: var(--alert); border-color: var(--alert); }
 .btn-sm { font-size: 12px; padding: 5px 10px; }
+.nut-tuoi-het { display: inline-flex; align-items: center; gap: 6px; }
+.nut-tuoi-het .giotico { flex: none; display: block; }
 
 /* --- grid + cards --- */
 .grid {
@@ -606,7 +608,13 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
     <div class="block-head">
       <h2>Vườn của tôi</h2>
       <div class="row-end">
-        <button class="btn btn-sm" type="button" data-act="water-all">Tưới cả vườn</button>
+        <button class="btn btn-sm nut-tuoi-het" type="button" data-act="water-all">
+          <svg class="giotico" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+            <path d="M8 1.7c2.5 3.1 4.3 5.2 4.3 7.3a4.3 4.3 0 0 1-8.6 0c0-2.1 1.8-4.2 4.3-7.3Z"
+                  fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          </svg>
+          <span data-nhan>Tưới cả vườn</span>
+        </button>
         <button class="btn btn-accent" type="button" data-act="toggle-add">Thêm cây</button>
       </div>
     </div>
@@ -2516,7 +2524,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
     if (b) {
       b.removeAttribute('data-sure');
       b.classList.remove('btn-danger');
-      b.textContent = 'Tưới cả vườn';
+      var sp = b.querySelector('[data-nhan]');
+      if (sp) sp.textContent = 'Tưới cả vườn';
     }
   }
 
@@ -3389,7 +3398,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
       if (nutTH && nutTH.getAttribute('data-sure') !== '1') {
         nutTH.setAttribute('data-sure', '1');
         nutTH.classList.add('btn-danger');
-        nutTH.textContent = 'Chắc chưa? Tưới hết ' + caySong.length + ' cây';
+        var spTH = nutTH.querySelector('[data-nhan]');
+        if (spTH) spTH.textContent = 'Chắc chưa? Tưới hết ' + caySong.length + ' cây';
         clearTimeout(tuoiHetTimer);
         tuoiHetTimer = setTimeout(resetTuoiHet, 6000);
         return;
