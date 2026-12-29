@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi" data-build="20261222-083023">
+<html lang="vi" data-build="20261229-104802">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -642,13 +642,6 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
             <option value="sen">Sen đá</option>
           </select>
         </div>
-        <div class="field">
-          <label for="np-stage">Rễ tới đâu rồi</label>
-          <select id="np-stage" name="stage">
-            <option value="new">Mới về, chưa có rễ</option>
-            <option value="rooting" selected>Đang ra rễ</option>
-          </select>
-        </div>
       </div>
       <div class="row-end">
         <button class="btn" type="button" data-act="toggle-add">Thôi</button>
@@ -763,11 +756,6 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
   };
   var $ = function (s) { return document.querySelector(s); };
 
-  var STAGES = {
-    'new':     { label: 'Mới về',     hint: 'Cây mới về, chưa có rễ. Để chỗ khô thoáng cho vết cắt se mặt lại. Chưa tưới, chưa bón gì cả nhé.' },
-    'rooting': { label: 'Đang ra rễ', hint: 'Giữ ẩm nhẹ ở đáy, mặt đất để khô. Đừng để khô cong, cũng đừng nhấc lên xem — nhấc một cái là gãy rễ non. Chưa bón đâu, rễ non chưa ăn được phân.' },
-    '':        { label: '—',          hint: '' }
-  };
   var LOAI = { sen: 'Sen đá', xr: 'Xương rồng' };
   var TAB_KEY = 'vuon-sen-da.tab';
   var XR_KEY = 'vuon-sen-da.xr1';
@@ -776,13 +764,13 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
   var SEED = {
     plants: [
       { id: 'p-mau', name: 'Cây mẫu — đổi tên này nhé',
-        stage: 'rooting', spot: 'shade', lastWater: '',
-        waterEvery: 7, added: today() }
+        lastWater: '', waterEvery: 7, added: today() }
     ],
     logs: []
   };
 
   var plants = [], logs = [], openId = null, confirmDel = null, fresh = false;
+  var doiKieuCu = false;
   var timChu = '';
   var tab = 'all', ganLoai = null, xrDaGan = 0;
   try {
@@ -814,7 +802,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
   }
 
   function waterEvery(p) {
-    return p.waterEvery > 0 ? p.waterEvery : (waterGap(p) || 7);
+    return p.waterEvery > 0 ? p.waterEvery : 7;
   }
   // days left until the next time; negative = overdue, null = never done / not set
   function dueIn(last, every) {
@@ -837,11 +825,6 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
     return 'ok';
   }
 
-  function waterGap(p) {
-    if (p.stage === 'new') return null;
-    if (p.stage === 'rooting') return 7;
-    return p.spot === 'sun' ? 7 : 14;
-  }
   function ago(n) {
     if (n === null) return 'chưa ghi';
     if (n === 0) return 'hôm nay';
@@ -2563,9 +2546,20 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
         if (o && Array.isArray(o.plants) && Array.isArray(o.logs)) {
           plants = o.plants; logs = o.logs;
           plants.forEach(function (p) {
-            if (p.stage === 'dead') { p.dead = true; p.stage = ''; }
-            if (p.stage === 'settled') p.stage = '';
+            if (p.stage === 'dead') p.dead = true;
+            // bỏ hẳn "rễ tới đâu": chốt nhịp tưới đang dùng vào từng cây rồi xóa trường cũ,
+            // để không cây nào bị đổi lịch tưới sau thay đổi này
+            if (p.stage !== undefined || p.spot !== undefined) {
+              if (!(p.waterEvery > 0)) {
+                p.waterEvery =
+                  (p.stage === 'rooting' || p.stage === 'new' || p.spot === 'sun') ? 7 : 14;
+              }
+              delete p.stage;
+              delete p.spot;
+              doiKieuCu = true;
+            }
           });
+          if (doiKieuCu) save(true);
           var roi = null;
           try { roi = localStorage.getItem(XR_KEY); } catch (e) {}
           if (!roi) {
@@ -2644,15 +2638,10 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
   }
 
   function renderStats() {
-    var rooting = 0, alive = 0;
-    plants.forEach(function (p) {
-      if (p.dead) return;
-      alive++;
-      if (p.stage === 'rooting' || p.stage === 'new') rooting++;
-    });
+    var alive = 0;
+    plants.forEach(function (p) { if (!p.dead) alive++; });
     $('#stats').innerHTML =
-      '<div class="stat"><b>' + alive + '</b><span>cây đang trồng</span></div>' +
-      '<div class="stat"><b>' + rooting + '</b><span>đang ra rễ</span></div>';
+      '<div class="stat"><b>' + alive + '</b><span>cây đang trồng</span></div>';
   }
 
   // iPhone hay thu hồi tệp khi ô chọn bị đụng tới, nên giữ danh sách riêng
@@ -2785,8 +2774,12 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
   function renderTabs() {
     var el = $('#tabs');
     if (!el) return;
-    var n = { all: plants.length, sen: 0, xr: 0, none: 0 };
-    plants.forEach(function (p) { n[loaiCua(p) || 'none']++; });
+    var n = { all: 0, sen: 0, xr: 0, none: 0 };
+    plants.forEach(function (p) {
+      if (p.dead) return;
+      n.all++;
+      n[loaiCua(p) || 'none']++;
+    });
     if (tab === 'none' && !n.none) {
       tab = 'all';
       try { localStorage.setItem(TAB_KEY, tab); } catch (e) {}
@@ -3534,7 +3527,6 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
       plants.push({
         id: newId('p'),
         name: name,
-        stage: f.elements.stage.value,
         loai: f.elements.loai ? f.elements.loai.value : '',
         lastWater: '', waterEvery: 7,
         added: today()
@@ -3676,7 +3668,6 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
       if (!nm) { flash('Cây nào cũng cần một cái tên.'); return; }
       p.name = nm; save(); return;
     }
-    if (act === 'set-stage') { p.stage = el.value; commit(); }
     if (act === 'set-dead') {
       var batDau = el.checked && !p.dead, songLai = !el.checked && p.dead;
       p.dead = !!el.checked;
